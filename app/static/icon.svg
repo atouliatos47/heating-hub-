@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Heating Hub icon: the app's green ring on cream, with a brass flame.
+       Everything important sits inside the middle 80%, because the iPhone
+       rounds off the corners of the icon. -->
+  <rect width="512" height="512" fill="#f3ecdf"/>
+
+  <!-- The ring (green, like the chair) -->
+  <circle cx="256" cy="256" r="172" fill="none" stroke="#7d8a4e" stroke-width="50"/>
+
+  <!-- Grip lines round the ring, one every 15 degrees -->
+  <g stroke="#ffffff" stroke-opacity="0.45" stroke-width="7" stroke-linecap="round">
+    <line x1="256" y1="68" x2="256" y2="100"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(15 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(30 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(45 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(60 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(75 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(90 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(105 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(120 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(135 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(150 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(165 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(180 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(195 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(210 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(225 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(240 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(255 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(270 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(285 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(300 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(315 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(330 256 256)"/>
+    <line x1="256" y1="68" x2="256" y2="100" transform="rotate(345 256 256)"/>
+  </g>
+
+  <!-- The flame (brass, like the stove knob) -->
+  <path fill="#b8862f"
+        d="M256 150
+           C 268 196, 330 226, 330 296
+           C 330 342, 297 372, 256 372
+           C 215 372, 182 342, 182 296
+           C 182 258, 204 232, 222 214
+           C 222 246, 236 262, 250 268
+           C 238 228, 238 186, 256 150 Z"/>
+  <!-- A lighter inner flame -->
+  <path fill="#e3c27a"
+        d="M258 252
+           C 266 282, 296 296, 296 324
+           C 296 346, 279 358, 258 358
+           C 237 358, 220 346, 220 324
+           C 220 304, 238 292, 244 280
+           C 248 292, 254 298, 260 300
+           C 254 284, 252 268, 258 252 Z"/>
+</svg>

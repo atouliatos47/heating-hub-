@@ -1,0 +1,637 @@
+/* ================================================================
+   Colours - matched to our living room.
+   Change them here and the whole app follows.
+   ================================================================ */
+
+/* Light - "Walls": cream walls, chocolate sofa, green chair, brass */
+:root {
+  color-scheme: light;
+  --bg: #f3ecdf;         /* cream walls */
+  --card: #e7ddcb;       /* a deeper cream for tiles and buttons */
+  --text: #3b2a20;       /* chocolate sofa */
+  --text-dim: #8a7666;
+  --ring: #7d8a4e;       /* green chair - the ring when idle */
+  --heat: #b8862f;       /* brass - heating, and highlights */
+  --warning: #c0603c;    /* problems */
+  --ring-off: #cfc3b0;   /* the ring when offline */
+}
+
+/* Dark - "Sofa": chocolate sofa, cream text, green chair, brass */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #2a1e17;
+  --card: #3a2a20;
+  --text: #f3ead8;
+  --text-dim: #b9a68f;
+  --ring: #66733f;
+  --heat: #d4a64a;
+  --warning: #d9774b;
+  --ring-off: #4a3c33;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  overscroll-behavior: none;      /* no rubber-band bounce, so it feels like an app */
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  /* -apple-system is the iPhone's own font */
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+a,
+button,
+label {
+  touch-action: manipulation;     /* taps react at once; no double-tap zoom */
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---------- The two screens ---------- */
+.view {
+  max-width: 480px;               /* on a big screen, keep it phone-sized */
+  min-height: 100vh;
+  min-height: 100dvh;             /* dvh = the real visible height on iPhone, without Safari's bars */
+  margin: 0 auto;
+  /* env(safe-area-inset-...) keeps content away from the notch and home bar */
+  padding: calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 20px);
+}
+.view-ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.view-settings,
+.view-schedule {
+  display: none;
+}
+/* app.js adds "show-settings" or "show-schedule" to the body, from the address (#settings, #schedule) */
+body.show-settings .view-ring,
+body.show-schedule .view-ring {
+  display: none;
+}
+body.show-settings .view-settings,
+body.show-schedule .view-schedule {
+  display: block;
+}
+
+/* ---------- Banner (only shown when there is a problem) ---------- */
+.banner {
+  display: none;
+  position: fixed;                /* floats on top, so it doesn't push the ring down */
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: 16px;
+  right: 16px;
+  max-width: 448px;
+  margin: 0 auto;
+  z-index: 10;
+  background: var(--warning);
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+  padding: 12px;
+  border-radius: 12px;
+}
+body.offline .banner,
+body.save-failed .banner,
+body.thermo-down .banner,
+body.sensor-down .banner {
+  display: block;
+}
+/* When the banner shows, push the screen down so it doesn't cover the Back button */
+body.offline .view,
+body.save-failed .view,
+body.thermo-down .view,
+body.sensor-down .view {
+  padding-top: calc(env(safe-area-inset-top) + 72px);
+}
+
+/* ---------- Screen 1: the big ring ---------- */
+.top {
+  color: var(--text-dim);
+  font-size: 15px;
+  font-weight: 600;
+}
+.brand {
+  color: var(--heat);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-right: 4px;
+}
+
+.dial-area {
+  flex: 1;                        /* take all the space between the header and the button */
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dial {
+  position: relative;
+  /* As big as the screen allows: 92% of the width, but never taller than 62% of the height */
+  width: min(92vw, 62vh, 440px);
+  height: min(92vw, 62vh, 440px);
+  touch-action: none;             /* turning the ring must not scroll the page */
+  user-select: none;              /* no text highlighting while turning */
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;    /* no iPhone pop-up menu on a long press */
+  cursor: grab;
+}
+.ring {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ring-track {
+  fill: none;
+  stroke: var(--ring);
+  stroke-width: 18;
+  transition: stroke 0.6s;
+}
+#ticks line {
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+body.heating .ring-track {
+  stroke: var(--heat);            /* the ring turns brass while the boiler heats */
+}
+body.offline .ring-track {
+  stroke: var(--ring-off);
+}
+
+/* The numbers in the middle sit on top of the ring */
+.dial-centre {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;           /* touches go through to the dial */
+}
+/* Text sizes grow with the screen, like the ring does */
+.dial-label {
+  color: var(--text-dim);
+  font-size: min(4.6vw, 3vh, 20px);
+}
+.dial-temp {
+  font-size: min(24vw, 15vh, 110px);
+  font-weight: 300;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;   /* digits keep the same width, so they don't jump */
+}
+.dial-temp .unit {
+  font-size: 0.32em;
+  vertical-align: super;
+}
+.dial-small {
+  color: var(--text-dim);
+  font-size: min(4.8vw, 3vh, 21px);
+}
+/* While turning, the target number shows in brass */
+body.editing .dial-temp,
+body.editing .dial-label {
+  color: var(--heat);
+}
+/* When Heating Hub itself can't be reached, fade the old numbers so nobody thinks they are live */
+body.stale .dial-centre,
+body.stale .tiles {
+  opacity: 0.35;
+}
+
+.hint {
+  color: var(--text-dim);
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+/* "Until 22:30 · Back to schedule" - replaces the hint while a ring change is active */
+.override-line {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-dim);
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+body.override .override-line {
+  display: flex;
+}
+body.override .hint {
+  display: none;
+}
+
+.button-row {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+.button-row .button {
+  flex: 1;
+}
+
+.button {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--card);
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+}
+button.button {                   /* buttons need a few extra lines to look like the links */
+  border: none;
+  font-family: inherit;
+  color: var(--text);
+  cursor: pointer;
+}
+.button:active {
+  opacity: 0.7;
+}
+.button:disabled {
+  opacity: 0.4;
+}
+
+/* ---------- Status (dot + text) ---------- */
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: min(4.4vw, 18px);
+  font-weight: 500;
+}
+.dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+body.heating .dot {
+  background: var(--heat);
+}
+
+/* ---------- Screen 2: settings (the schedule screen uses the same top) ---------- */
+.screen-top {
+  position: relative;
+  text-align: center;
+  margin-bottom: 20px;
+}
+.screen-top h1 {
+  font-size: 20px;
+  font-weight: 600;
+}
+.back {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--heat);
+  font-size: 18px;
+}
+.settings-status {
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+
+.thermo-card {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  font-size: 17px;
+  font-weight: 500;
+}
+body.thermo-down .thermo-card {
+  color: var(--warning);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.tile {
+  background: var(--card);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  padding: 16px;
+}
+.tile-label {
+  color: var(--text-dim);
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.tile-value {
+  font-size: 24px;
+  font-weight: 500;
+}
+.tile-note {
+  color: var(--text-dim);
+  font-size: 13px;
+  margin-top: 2px;
+}
+footer {
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 13px;
+  margin-top: 24px;
+}
+
+/* ---------- Screen 3: the schedule ---------- */
+.schedule-intro {
+  color: var(--text-dim);
+  font-size: 15px;
+  line-height: 1.4;
+  margin-bottom: 16px;
+}
+.schedule-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card);
+  border-radius: 16px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.time-input {
+  flex: 1;
+  min-width: 96px;                /* room for "06:30" */
+  font-family: inherit;
+  font-size: 20px;                /* 16px or bigger, or the iPhone zooms in */
+  font-weight: 500;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  padding: 6px 4px;
+}
+/* Computer browsers add a clock icon; iPhones don't. Hide it so the time always fits. */
+.time-input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+/* iPhones centre the time; keep it on the left like the computer does */
+.time-input::-webkit-date-and-time-value {
+  text-align: left;
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.step {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: var(--bg);
+  color: var(--heat);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.step-value {
+  min-width: 54px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.remove {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: none;
+  color: var(--text-dim);
+  font-size: 24px;
+  cursor: pointer;
+}
+.remove:disabled {
+  opacity: 0.25;
+}
+#add-time {
+  margin-top: 4px;
+}
+#save-schedule {
+  margin-top: 12px;
+}
+.schedule-message {
+  text-align: center;
+  color: var(--text-dim);
+  margin-top: 12px;
+  min-height: 20px;
+}
+.schedule-message.error {
+  color: var(--warning);
+}
+
+/* ---------- Alerts card ---------- */
+.alerts-card {
+  margin-top: 24px;
+  padding: 14px 16px 10px;
+  border-radius: 16px;
+  background: var(--card);
+}
+.alerts-title {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.alerts-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+.alerts-status {
+  color: var(--text-dim);
+  font-size: 15px;
+  line-height: 1.4;
+  margin: 10px 0;
+}
+/* app.js sets data-alerts on the body to "unsupported", "off", "on" or "blocked" */
+#alerts-on {
+  display: none;
+  margin-bottom: 6px;
+}
+body[data-alerts="off"] #alerts-on {
+  display: block;
+}
+.alerts-actions {
+  display: none;
+  justify-content: space-between;
+}
+body[data-alerts="on"] .alerts-actions {
+  display: flex;
+}
+body[data-alerts="on"] .alerts-status {
+  color: var(--ring);
+  font-weight: 600;
+}
+body[data-alerts="blocked"] .alerts-status {
+  color: var(--warning);
+}
+
+/* ---------- Dark screen switch (looks like an iPhone switch) ---------- */
+.switch-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 28px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--card);
+  font-size: 17px;
+  cursor: pointer;
+}
+.switch {
+  appearance: none;               /* hide the normal tick box, we draw our own */
+  -webkit-appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border-radius: 31px;
+  background: var(--ring-off);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.switch::before {                 /* the white knob */
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s;
+}
+.switch:checked {
+  background: var(--ring);
+}
+.switch:checked::before {
+  transform: translateX(20px);
+}
+
+/* "Add to home screen" tip - hidden unless app.js adds the "show" class */
+.install-tip {
+  display: none;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px dashed var(--heat);
+  color: var(--text-dim);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.install-tip.show {
+  display: block;
+}
+.install-tip strong {
+  display: block;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+/* Logged in as ... · Log out */
+.account {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  color: var(--text-dim);
+  font-size: 15px;
+}
+.link-button {
+  background: none;
+  border: none;
+  padding: 8px;
+  color: var(--heat);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Login page ---------- */
+.login-view {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.login-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+.login-header .brand {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+.login-header h1 {
+  font-size: 28px;
+  font-weight: 600;
+}
+.login-form {
+  display: flex;
+  flex-direction: column;
+}
+.login-form label {
+  color: var(--text-dim);
+  font-size: 14px;
+  margin: 0 0 6px 4px;
+}
+.login-form input {
+  /* 16px or bigger, or the iPhone zooms in when you tap the box */
+  font-size: 17px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--ring-off);
+  background: var(--card);
+  color: var(--text);
+  outline: none;
+}
+.login-form input:focus {
+  border-color: var(--heat);
+}
+.login-error {
+  color: var(--warning);
+  text-align: center;
+  margin: -4px 0 16px;
+}
+.login-note {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 24px;
+  text-align: center;
+  color: var(--text-dim);
+}
+.button-brass {
+  border: none;
+  background: var(--heat);
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <title>Heating Hub</title>
+</head>
+<body>
+
+  <!-- Shown only when there is a problem. It floats over every screen. -->
+  <div class="banner" id="banner">Can't reach the boiler switch</div>
+
+  <!-- ============ Screen 1: the big ring ============ -->
+  <main class="view view-ring">
+
+    <header class="top"><span class="brand">AtStudios</span> Heating Hub</header>
+
+    <div class="dial-area">
+      <section class="dial" id="dial">
+        <svg class="ring" viewBox="0 0 240 240">
+          <circle class="ring-track" cx="120" cy="120" r="108"></circle>
+          <g id="ticks"></g>   <!-- the grip lines; app.js draws them and turns them -->
+        </svg>
+        <div class="dial-centre">
+          <div class="dial-label" id="dial-label">Living room</div>
+          <div class="dial-temp"><span id="big-number">--</span><span class="unit">°C</span></div>
+          <div class="dial-small" id="dial-small">Target --°C</div>
+          <div class="status"><span class="dot"></span><span id="status-text">Connecting...</span></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Normally: a hint. After turning the ring: how long the change lasts. -->
+    <p class="hint">Turn the ring to set the temperature</p>
+    <p class="override-line">
+      <span id="override-text">Until --:--</span> ·
+      <button class="link-button" id="resume-button" type="button">Back to schedule</button>
+    </p>
+
+    <div class="button-row">
+      <a class="button" href="#schedule">Schedule</a>
+      <a class="button" href="#settings">Settings</a>
+    </div>
+
+  </main>
+
+  <!-- ============ Screen 2: settings ============ -->
+  <main class="view view-settings">
+
+    <header class="screen-top">
+      <a class="back" href="#">‹ Back</a>
+      <h1>Settings</h1>
+    </header>
+
+    <div class="status settings-status"><span class="dot"></span><span id="settings-status">Connecting...</span></div>
+
+    <!-- What the thermostat (the brain) is doing, in plain words -->
+    <div class="thermo-card">
+      <div class="tile-label">Thermostat</div>
+      <div id="thermostat-reason">--</div>
+    </div>
+
+    <section class="tiles">
+      <div class="tile">
+        <div class="tile-label">Room</div>
+        <div class="tile-value"><span id="settings-room">--</span>°C</div>
+        <div class="tile-note" id="room-note">--</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Target</div>
+        <div class="tile-value"><span id="settings-target">--</span>°C</div>
+        <div class="tile-note" id="target-note">--</div>
+      </div>
+    </section>
+
+    <footer>Updated <span id="updated">--</span></footer>
+
+    <!-- Alerts: the temperature is shared by both phones; "turn on" is for this iPhone only -->
+    <section class="alerts-card">
+      <div class="alerts-title">Alerts</div>
+      <div class="alerts-row">
+        <span>Alert if below</span>
+        <div class="stepper">
+          <button class="step" id="alert-minus" type="button">−</button>
+          <span class="step-value" id="alert-low">--</span>
+          <button class="step" id="alert-plus" type="button">+</button>
+        </div>
+      </div>
+      <p class="alerts-status" id="alerts-status">Checking...</p>
+      <button class="button button-brass" id="alerts-on" type="button">Turn on alerts on this iPhone</button>
+      <div class="alerts-actions">
+        <button class="link-button" id="alerts-test" type="button">Send a test alert</button>
+        <button class="link-button" id="alerts-off" type="button">Turn off</button>
+      </div>
+    </section>
+
+    <!-- Tapping anywhere on the row flips the switch, because the label is linked to it -->
+    <label class="switch-row" for="dark-switch">
+      <span>Dark screen</span>
+      <input type="checkbox" id="dark-switch" class="switch" role="switch">
+    </label>
+
+    <!-- Only shown on an iPhone in Safari (app.js decides). Hidden once installed. -->
+    <div class="install-tip" id="install-tip">
+      <strong>Add to your home screen</strong>
+      In Safari, tap the Share button, then <b>Add to Home Screen</b>.
+      It will open like an app, full screen.
+    </div>
+
+    <!-- Log out is a form (POST), not a link, so another website can't log you out -->
+    <form class="account" method="post" action="{{ url_for('logout') }}">
+      <span>Logged in as {{ user_name }}</span>
+      <button class="link-button" type="submit">Log out</button>
+    </form>
+
+  </main>
+
+  <!-- ============ Screen 3: the daily schedule ============ -->
+  <main class="view view-schedule">
+
+    <header class="screen-top">
+      <a class="back" href="#">‹ Back</a>
+      <h1>Schedule</h1>
+    </header>
+
+    <p class="schedule-intro">Every day. From each time, the heating aims for the temperature on that row.</p>
+
+    <div id="schedule-rows"></div>   <!-- app.js draws one row per time -->
+
+    <button class="button" id="add-time" type="button">+ Add a time</button>
+    <button class="button button-brass" id="save-schedule" type="button">Save</button>
+    <p class="schedule-message" id="schedule-message"></p>
+
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

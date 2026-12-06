@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <title>Heating Hub - Log in</title>
+</head>
+<body>
+  <main class="view login-view">
+
+    <header class="login-header">
+      <span class="brand">AtStudios</span>
+      <h1>Heating Hub</h1>
+    </header>
+
+    {% if no_users %}
+      <p class="login-note">No users yet. On the server, run <code>python add_user.py</code></p>
+    {% endif %}
+
+    <form class="login-form" method="post" action="{{ url_for('login_submit') }}">
+      <label for="username">Username</label>
+      <!-- autocapitalize="none": stops the iPhone typing a capital first letter -->
+      <!-- autocomplete: lets the iPhone save and fill the password for you -->
+      <input id="username" name="username" type="text" autocomplete="username"
+             autocapitalize="none" autocorrect="off" spellcheck="false" required>
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+
+      {% if error %}
+        <p class="login-error">{{ error }}</p>
+      {% endif %}
+
+      <button class="button button-brass" type="submit">Log in</button>
+    </form>
+
+  </main>
+</body>
+</html>

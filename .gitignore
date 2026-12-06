@@ -1,0 +1,25 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
+
+# These live only on the server, never in GitHub
+app/settings.json
+app/settings.json.tmp
+app/users.json
+app/users.json.tmp
+app/secret_key.txt
+app/thermostat_status.json
+app/thermostat_status.json.tmp
+app/room_reading.json
+app/room_reading.json.tmp
+app/sensor_key.txt
+
+# The room sensor's Wi-Fi password and key, never in GitHub
+firmware/room_sensor/secrets.h
+
+# Alerts: the server's push keys and the list of iPhones, never in GitHub
+app/vapid_private.pem
+app/push_subscriptions.json
+app/push_subscriptions.json.tmp
