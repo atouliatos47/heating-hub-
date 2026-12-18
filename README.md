@@ -382,6 +382,53 @@ The pretend room warms up and cools down 10 times faster than real life
 relay switched itself OFF". To see it faster, start the thermostat with
 `AUTO_OFF_SECONDS=20`.
 
+## Muse bridge
+
+Muse Heating Hub v1.0 can use this home-server app as its source of truth, so the
+ESP room sensor, schedule, thermostat brain and Shelly safety behaviour stay at home.
+Muse is only another remote control; it does not replace `thermostat.py`.
+
+The bridge routes are:
+
+- `GET /api/muse/status`
+- `POST /api/muse/target` with `{"target": 21.5}`
+- `POST /api/muse/override/cancel`
+- `GET /api/muse/schedule`
+- `POST /api/muse/schedule` with `{"schedule": [{"time": "06:30", "temp": 21}]}`
+- `POST /api/muse/alerts` with `{"alert_low": 16}`
+
+Every bridge request must send `Authorization: Bearer <token>`. The token is read
+only from the `MUSE_BRIDGE_TOKEN` environment variable on the home server. If it is
+missing or shorter than 32 characters, every bridge route returns `503` and stays off.
+The token does not log Muse in and cannot be used on the normal iPhone routes.
+
+**Set it up safely:**
+
+1. Generate a long random token on the home server, for example with
+   `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+2. Put that value in the home server's environment as `MUSE_BRIDGE_TOKEN` for
+   `app.py` only. Do not put it in GitHub, the README, a screenshot or chat.
+3. Save the same token in Muse's Secure Vault when Muse asks for the Heating Hub
+   bridge credential.
+4. In Cloudflare Access, keep the existing protection on the whole Heating Hub
+   hostname, then add a narrowly scoped Bypass policy/application only for
+   `heating.example.com/api/muse/*` (use your real hostname). Do not bypass `/`,
+   `/login`, `/api/status`, `/api/target`, `/api/schedule` or any other route.
+   The bridge bearer token is the lock for that one path.
+5. Restart `app.py`, then let Muse make a read-only status check before trying a
+   target or schedule change.
+
+To turn the bridge off, remove `MUSE_BRIDGE_TOKEN` and restart `app.py`, or remove
+the Cloudflare `/api/muse/*` bypass. To rotate the token, set a new value on the
+server, restart `app.py`, and update the copy in Muse's Secure Vault.
+
+Test the bridge without hardware:
+
+```
+cd app
+python test_muse_bridge.py
+```
+
 ## Safety rules
 
 - The boiler keeps all its own safety controls. The Shelly only does what the Salus does:
@@ -390,9 +437,11 @@ relay switched itself OFF". To see it faster, start the thermostat with
   by itself within 10 minutes (the safety timer).
 - After a power cut the Shelly starts OFF (its "power on default").
 - The Salus thermostat stays fitted as a backup, set to a minimum temperature.
-- Only people who log in can see or change the heating.
+- Only people who log in can see or change the heating from the iPhone app. The
+  optional Muse bridge has its own long bearer token and is off unless configured.
 - Because it is on the internet, it has two locks: Cloudflare Access first
-  (a code sent to our email), then the app's own login.
+  (a code sent to our email), then the app's own login. The only Cloudflare
+  exception is `/api/muse/*`, which still requires the bridge token.
 - Power off at the fused spur before any wiring at the boiler.
 
 ## Decisions

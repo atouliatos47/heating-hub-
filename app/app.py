@@ -19,6 +19,14 @@ Web addresses:
     POST /api/push/test       -> send a test alert to my iPhones (needs login)
     GET  /sw.js               -> the service worker, which shows alerts on the iPhone
 
+Muse bridge (needs the MUSE_BRIDGE_TOKEN bearer token, not a login):
+    GET  /api/muse/status
+    POST /api/muse/target
+    POST /api/muse/override/cancel
+    GET  /api/muse/schedule
+    POST /api/muse/schedule
+    POST /api/muse/alerts
+
 How to run it:
     pip install -r requirements.txt
     python add_user.py      (once, for each person)
@@ -100,6 +108,40 @@ def json_body():
 
 
 # ---------------------------------------------------------------
+# Muse bridge
+# ---------------------------------------------------------------
+
+# The bridge is deliberately separate from the iPhone login. It is off unless
+# the home server has a long token in its environment; there is no default.
+MUSE_BRIDGE_MIN_TOKEN_LENGTH = 32
+
+
+def muse_bridge_required(view):
+    """Require Authorization: Bearer <MUSE_BRIDGE_TOKEN> for Muse routes."""
+    @wraps(view)
+    def check(*args, **kwargs):
+        expected = os.environ.get("MUSE_BRIDGE_TOKEN", "")
+        if len(expected) < MUSE_BRIDGE_MIN_TOKEN_LENGTH:
+            return jsonify({"message": "Muse bridge is not configured"}), 503
+
+        scheme, separator, given = request.headers.get("Authorization", "").partition(" ")
+        if scheme.lower() != "bearer" or not separator or not given:
+            return jsonify({"message": "Unauthorized"}), 401
+        if not secrets.compare_digest(given.encode("utf-8"), expected.encode("utf-8")):
+            return jsonify({"message": "Unauthorized"}), 401
+        return view(*args, **kwargs)
+    return check
+
+
+@app.after_request
+def muse_bridge_no_store(response):
+    """Bridge responses contain live home status; never let caches keep them."""
+    if request.path.startswith("/api/muse/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+# ---------------------------------------------------------------
 # Login and logout
 # ---------------------------------------------------------------
 
@@ -138,9 +180,7 @@ def home():
     return render_template("index.html", user_name=users.get_name(session["user"]))
 
 
-@app.get("/api/status")
-@login_required
-def status():
+def status_data():
     now = datetime.now().strftime("%H:%M:%S")
     target = settings.get_target_info()
     thermo = thermostat.read_status(THERMOSTAT_STALE_SECONDS)
@@ -165,7 +205,13 @@ def status():
     data["time"] = now
     data["thermostat_running"] = thermo["running"]
     data["thermostat_reason"] = thermo["reason"]
-    return jsonify(data)
+    return data
+
+
+@app.get("/api/status")
+@login_required
+def status():
+    return jsonify(status_data())
 
 
 @app.post("/api/target")
@@ -199,6 +245,63 @@ def save_schedule():
     except ValueError as error:
         return jsonify({"message": str(error)}), 400
     return jsonify({"schedule": schedule})
+
+
+# ---------------------------------------------------------------
+# Muse bridge routes
+#
+# These reuse exactly the same settings validation as the iPhone routes.
+# The bearer token does not create a login session and cannot be used on
+# the normal /api/... routes.
+# ---------------------------------------------------------------
+
+@app.get("/api/muse/status")
+@muse_bridge_required
+def muse_status():
+    return jsonify(status_data())
+
+
+@app.post("/api/muse/target")
+@muse_bridge_required
+def muse_change_target():
+    try:
+        temp, until = settings.set_target(json_body().get("target"))
+    except ValueError as error:
+        return jsonify({"message": str(error)}), 400
+    return jsonify({"target": temp, "until": until.strftime("%H:%M") if until else None})
+
+
+@app.post("/api/muse/override/cancel")
+@muse_bridge_required
+def muse_cancel_override():
+    settings.cancel_override()
+    return jsonify({"target": settings.get_target()})
+
+
+@app.get("/api/muse/schedule")
+@muse_bridge_required
+def muse_get_schedule():
+    return jsonify({"schedule": settings.get_schedule()})
+
+
+@app.post("/api/muse/schedule")
+@muse_bridge_required
+def muse_save_schedule():
+    try:
+        schedule = settings.set_schedule(json_body().get("schedule"))
+    except ValueError as error:
+        return jsonify({"message": str(error)}), 400
+    return jsonify({"schedule": schedule})
+
+
+@app.post("/api/muse/alerts")
+@muse_bridge_required
+def muse_save_alerts():
+    try:
+        alert_low = settings.set_alert_low(json_body().get("alert_low"))
+    except ValueError as error:
+        return jsonify({"message": str(error)}), 400
+    return jsonify({"alert_low": alert_low})
 
 
 # ---------------------------------------------------------------
